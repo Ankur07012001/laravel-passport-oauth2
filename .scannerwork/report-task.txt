@@ -2,5 +2,5 @@ projectKey=laravel-oauth2-passport
 serverUrl=https://quality.growexx.com
 serverVersion=8.9.6.50800
 dashboardUrl=https://quality.growexx.com/dashboard?id=laravel-oauth2-passport
-ceTaskId=AYG0ozlumKu1v3q7uz1U
-ceTaskUrl=https://quality.growexx.com/api/ce/task?id=AYG0ozlumKu1v3q7uz1U
+ceTaskId=AYHHuDIpmKu1v3q7uz3O
+ceTaskUrl=https://quality.growexx.com/api/ce/task?id=AYHHuDIpmKu1v3q7uz3O

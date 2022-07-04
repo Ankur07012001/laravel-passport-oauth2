@@ -4,13 +4,18 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class PasswordResetTest extends TestCase
 {
     use RefreshDatabase;
+
+
 
     public function test_reset_password_link_screen_can_be_rendered()
     {
@@ -67,5 +72,74 @@ class PasswordResetTest extends TestCase
 
             return true;
         });
+    }
+
+    protected function passwordEmailPostRoute()
+    {
+        return route('password.email');
+    }
+
+    protected function passwordEmailGetRoute()
+    {
+        return route('password.email');
+    }
+
+    public function test_UserReceivesAnEmailWithAPasswordResetLink()
+    {
+        Notification::fake();
+        $user = User::factory()->create([
+            'email' => 'john@example.com',
+        ]);
+
+        $response = $this->post($this->passwordEmailPostRoute(), [
+            'email' => 'john@example.com',
+        ]);
+
+        $this->assertNotNull($token = DB::table('password_resets')->first());
+        Notification::assertSentTo($user, ResetPassword::class, function ($notification, $channels) use ($token) {
+            return Hash::check($notification->token, $token->token) === true;
+        });
+    }
+
+    public function testEmailIsRequired()
+    {
+        $response = $this->from($this->passwordEmailGetRoute())->post($this->passwordEmailPostRoute(), []);
+
+        $response->assertRedirect($this->passwordEmailGetRoute());
+        $response->assertSessionHasErrors('email');
+    }
+
+    public function testEmailIsAValidEmail()
+    {
+        $response = $this->from($this->passwordEmailGetRoute())->post($this->passwordEmailPostRoute(), [
+            'email' => 'invalid-email',
+        ]);
+
+        $response->assertRedirect($this->passwordEmailGetRoute());
+        $response->assertSessionHasErrors('email');
+    }
+
+
+    public function test_DoesNotSendPasswordResetEmail()
+    {
+        $this->doesntExpectJobs(ResetPassword::class);
+
+        $this->post('password/email', ['email' => 'invalid@email.com']);
+    }
+
+    public function test_ChangesAUsersPassword()
+    {
+        $user = User::factory()->create();
+
+        $token = Password::createToken($user);
+
+        $response = $this->post('/password/reset', [
+            'token' => $token,
+            'email' => $user->email,
+            'password' => 'password',
+            'password_confirmation' => 'password'
+        ]);
+
+        $this->assertTrue(Hash::check('password', $user->fresh()->password));
     }
 }

@@ -5,9 +5,11 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Providers\RouteServiceProvider;
 use Illuminate\Auth\Events\Verified;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\URL;
+
 use Tests\TestCase;
 
 class EmailVerificationTest extends TestCase
@@ -19,7 +21,6 @@ class EmailVerificationTest extends TestCase
         $user = User::factory()->create([
             'email_verified_at' => null,
         ]);
-
         $response = $this->actingAs($user)->get('/verify-email');
 
         $response->assertStatus(200);
@@ -61,5 +62,91 @@ class EmailVerificationTest extends TestCase
         $this->actingAs($user)->get($verificationUrl);
 
         $this->assertFalse($user->fresh()->hasVerifiedEmail());
+    }
+
+
+    protected $verificationVerifyRouteName = 'verification.verify';
+
+    protected function successfulVerificationRoute()
+    {
+        return route('/');
+    }
+
+    protected function verificationNoticeRoute()
+    {
+        return route('verification.notice');
+    }
+
+    protected function validVerificationVerifyRoute($user)
+    {
+        return URL::signedRoute($this->verificationVerifyRouteName, [
+            'id' => $user->id,
+            'hash' => sha1($user->getEmailForVerification()),
+        ]);
+    }
+
+    protected function invalidVerificationVerifyRoute($user)
+    {
+        return route($this->verificationVerifyRouteName, [
+            'id' => $user->id,
+            'hash' => 'invalid-hash',
+        ]);
+    }
+
+    protected function verificationResendRoute()
+    {
+        return route('verification.resend');
+    }
+
+    protected function loginRoute()
+    {
+        return route('login');
+    }
+
+    public function test_GuestCannotSeeTheVerificationNotice()
+    {
+        $response = $this->get($this->verificationNoticeRoute());
+
+        $response->assertRedirect($this->loginRoute());
+    }
+
+
+    public function test_GuestCannotSeeTheVerificationVerifyRoute()
+    {
+        $user = User::factory()->create([
+            'id' => 1,
+            'email_verified_at' => null,
+        ]);
+
+        $response = $this->get($this->validVerificationVerifyRoute($user));
+
+        $response->assertRedirect($this->loginRoute());
+    }
+
+    public function test_UserCannotVerifyOthers()
+    {
+        $user = User::factory()->create([
+            'id' => 1,
+            'email_verified_at' => null,
+        ]);
+
+        $user2 = User::factory()->create(['id' => 2, 'email_verified_at' => null]);
+
+        $response = $this->actingAs($user)->get($this->validVerificationVerifyRoute($user2));
+
+        $response->assertForbidden();
+        $this->assertFalse($user2->fresh()->hasVerifiedEmail());
+    }
+
+
+    public function test_ForbiddenIsReturnedWhenSignatureIsInvalidInVerificationVerifyRoute()
+    {
+        $user = User::factory()->create([
+            'email_verified_at' => now(),
+        ]);
+
+        $response = $this->actingAs($user)->get($this->invalidVerificationVerifyRoute($user));
+
+        $response->assertStatus(403);
     }
 }

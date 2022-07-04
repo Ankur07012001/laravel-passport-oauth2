@@ -42,4 +42,10 @@ class RouteTest extends TestCase
         $response = $this->get('/dashboard/clients');
         $response->assertStatus(302);
     }
+
+    public function testredirecturl()
+    {
+        $response = $this->get('/redirect');
+        $response->assertStatus(302);
+    }
 }
