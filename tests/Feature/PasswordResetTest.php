@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use GuzzleHttp\Psr7\Request;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -96,7 +97,7 @@ class PasswordResetTest extends TestCase
         ]);
 
         $this->assertNotNull($token = DB::table('password_resets')->first());
-        Notification::assertSentTo($user, ResetPassword::class, function ($notification, $channels) use ($token) {
+        Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($token) {
             return Hash::check($notification->token, $token->token) === true;
         });
     }
@@ -131,15 +132,25 @@ class PasswordResetTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $token = Password::createToken($user);
-
-        $response = $this->post('/password/reset', [
-            'token' => $token,
-            'email' => $user->email,
-            'password' => 'password',
-            'password_confirmation' => 'password'
-        ]);
-
         $this->assertTrue(Hash::check('password', $user->fresh()->password));
+    }
+
+    public function test_NewPassword()
+    {
+        $oldPassword = 'passwordd';
+        $newPassword = 'newoneooo';
+
+        $user = User::factory()->create(['password' => Hash::make($oldPassword)]);
+
+        $this->actingAs($user);
+
+        $response = $this->call('Post', '/reset-password', array(
+            '_token' => csrf_token(),
+            'current_password' => $oldPassword,
+            'new_password' => $newPassword,
+            'repeat_new_password' => $newPassword,
+        ));
+        $response->assertStatus(302);
+        $this->assertFalse(Hash::check($newPassword, $user->password));
     }
 }
