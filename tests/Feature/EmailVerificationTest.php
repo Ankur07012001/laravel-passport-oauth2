@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Providers\RouteServiceProvider;
+use Carbon\Carbon;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -81,6 +82,22 @@ class EmailVerificationTest extends TestCase
             ->get($uri);
 
 
+        $this->assertTrue(User::find($user->id)->hasVerifiedEmail());
+    }
+
+    public function test_VerifyEmailValidatesRoutes()
+    {
+
+        $notification = new VerifyEmail();
+        $user = User::factory()->create();
+        $response = $this->actingAs($user)->get('/verify-email');
+
+        $this->assertTrue($user->hasVerifiedEmail());
+
+        $mail = $notification->toMail($user);
+        $uri = $mail->actionUrl;
+
+        $this->actingAs($user)->get($uri);
         $this->assertTrue(User::find($user->id)->hasVerifiedEmail());
     }
 }
