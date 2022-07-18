@@ -15,10 +15,10 @@
 2. POST - http://localhost:8000/oauth/token
 
 Body:
-grant_type = authorization_code
-client_id =
-client_secret=
-redirect_uri=
+grant_type = authorization_code,<br>
+client_id = <br>
+client_secret=<br>
+redirect_uri=<br>
 code=
 
 3. GET - http://localhost:8000/api/user
