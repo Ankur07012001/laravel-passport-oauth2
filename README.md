@@ -25,8 +25,8 @@ code=
 
 4. POST - http://localhost:8000/api/posts/new
 
-Body:
-title =
-content =
+Body:<br>
+title =<br>
+content =<br>
 
 5. GET - http://localhost:8000/api/posts
