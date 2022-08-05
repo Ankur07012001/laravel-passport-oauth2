@@ -10,7 +10,7 @@
 
 1. GET - http://localhost:8000/oauth/authorize?client_id=1&redirect_uri=https://jsonplaceholder.typicode.com/users&response_type=code&scope&state=bababababababababababababababababababab
 
---> change client_id,redirect_uri
+--> change client_id,redirect_uri as per your project
 
 2. POST - http://localhost:8000/oauth/token
 
